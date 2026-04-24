@@ -1,0 +1,12 @@
+{
+  "users": [
+    {
+      "username": "777",
+      "username_key": "777",
+      "password_salt": "9AHysSrzD34s8FsNVCpBsQ==",
+      "password_hash": "B6O/rUh8XKwdFeDMafCVZYC7H6F+Tm7kaPVI0TFLi8w=",
+      "password_iterations": 310000,
+      "created_at": "2026-04-24T04:55:03+00:00"
+    }
+  ]
+}

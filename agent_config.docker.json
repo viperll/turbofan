@@ -1,0 +1,44 @@
+{
+  "pdf_root": "/app/shujuku",
+  "index_dir": "/app/data/index",
+  "chunk_size": 900,
+  "chunk_overlap": 140,
+  "min_direct_text_chars": 80,
+  "ocr_enabled": true,
+  "ocr_render_scale": 2.0,
+  "retrieval_top_k": 6,
+  "max_total_evidence": 10,
+  "memory": {
+    "enabled": true,
+    "memory_dir": "/app/data/memory",
+    "retrieval_top_k": 4,
+    "max_turns": 400,
+    "max_answer_excerpt": 420
+  },
+  "references": {
+    "enabled": true,
+    "reference_library_dir": "/app/data/reference_library",
+    "reference_top_k": 4,
+    "remote_literature_enabled": true,
+    "remote_timeout_seconds": 12,
+    "remote_query_limit": 2,
+    "remote_result_limit": 4,
+    "remote_providers": ["openalex", "crossref"],
+    "remote_user_agent": "aviation-engine-agent/1.0"
+  },
+  "auth": {
+    "enabled": true,
+    "allow_registration": true,
+    "users_path": "/app/data/auth/users.json",
+    "sessions_path": "/app/data/auth/sessions.json",
+    "session_ttl_hours": 168,
+    "cookie_name": "aviation_engine_agent_session"
+  },
+  "llm": {
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "api_key": "",
+    "model": "qwen-plus",
+    "temperature": 0.2,
+    "timeout_seconds": 120
+  }
+}

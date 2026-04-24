@@ -1,0 +1,14 @@
+.git
+.idea
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+data/index/
+data/memory/
+data/reference_library/
+tests/

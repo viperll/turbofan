@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>航空发动机 Agent</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <script id="initial-state" type="application/json">{{ initial_state_json | safe }}</script>
+  <script id="auth-state" type="application/json">{{ auth_state_json | safe }}</script>
+  <div class="page-shell">
+    <div class="draft-grid"></div>
+
+    <section id="auth-panel" class="auth-panel panel">
+      <div class="auth-grid">
+        <div class="auth-copy">
+          <p class="eyebrow">ACCESS CONTROL</p>
+          <h2 id="auth-heading">登录后使用</h2>
+          <p id="auth-summary" class="hero-text">注册一个账户，然后通过用户名和密码登录，就可以进入当前工程页面继续使用。</p>
+          <div class="auth-pills">
+            <span id="auth-user-chip" class="badge">未登录</span>
+            <span id="auth-mode-chip" class="badge">需要登录</span>
+          </div>
+          <div class="inline-actions">
+            <button id="auth-login-tab" class="ghost-btn" type="button">登录</button>
+            <button id="auth-register-tab" class="ghost-btn" type="button">注册</button>
+            <button id="logout-btn" class="ghost-btn" type="button" hidden>退出登录</button>
+          </div>
+          <div id="auth-feedback" class="hint-banner">登录后，问答、索引和状态接口才会开放。</div>
+        </div>
+
+        <div class="auth-forms">
+          <form id="login-form" class="auth-form">
+            <h3 class="auth-form-title">密码登录</h3>
+            <label class="field">
+              <span>用户名</span>
+              <input id="login-username-input" type="text" autocomplete="username" placeholder="输入用户名">
+            </label>
+            <label class="field">
+              <span>密码</span>
+              <input id="login-password-input" type="password" autocomplete="current-password" placeholder="输入密码">
+            </label>
+            <div class="auth-actions">
+              <button id="login-btn" class="btn btn-primary" type="submit">登录并进入</button>
+            </div>
+          </form>
+
+          <form id="register-form" class="auth-form" hidden>
+            <h3 class="auth-form-title">注册账户</h3>
+            <label class="field">
+              <span>用户名</span>
+              <input id="register-username-input" type="text" autocomplete="username" placeholder="3-32 位用户名">
+            </label>
+            <label class="field">
+              <span>密码</span>
+              <input id="register-password-input" type="password" autocomplete="new-password" placeholder="至少 8 位密码">
+            </label>
+            <label class="field">
+              <span>确认密码</span>
+              <input id="register-confirm-input" type="password" autocomplete="new-password" placeholder="再次输入密码">
+            </label>
+            <div class="auth-actions">
+              <button id="register-btn" class="btn btn-primary" type="submit">注册并登录</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <div id="protected-shell" class="protected-shell">
+    <header class="hero panel">
+      <div class="hero-copy">
+        <p class="eyebrow">ENGINEERING KNOWLEDGE CONSOLE</p>
+        <h1>把模糊提问转成工程任务，再回到证据闭环。</h1>
+        <p class="hero-text">
+          这套工作台把问题补全、Prompt Engineering、本地资料检索、外部参考扩展、会话记忆和回答生成放在同一条链路里。
+          页面重点不是“聊天感”，而是让你更快看清任务边界、关键参数、证据来源和待确认项。
+        </p>
+        <div class="quick-strip">
+          <button class="quick-btn" data-prompt="压气机喘振怎么分析">压气机喘振</button>
+          <button class="quick-btn" data-prompt="涡轮叶片冷却设计需要考虑哪些约束">涡轮冷却</button>
+          <button class="quick-btn" data-prompt="燃油系统故障怎么排查">燃油故障</button>
+          <button class="quick-btn" data-prompt="转子动力学和整机振动分析要看什么">转子振动</button>
+        </div>
+      </div>
+
+      <div class="hero-status">
+        <div class="status-head">
+          <div class="status-pill" id="llm-status">LLM 状态</div>
+          <p class="status-copy">这里显示模型连通性、资料覆盖范围、记忆条数和参考库状态。</p>
+        </div>
+
+        <div class="status-grid">
+          <article class="metric-card">
+            <span>资料册数</span>
+            <strong id="pdf-count">-</strong>
+            <small>可供检索的 PDF 目录</small>
+          </article>
+          <article class="metric-card">
+            <span>已索引页数</span>
+            <strong id="page-count">-</strong>
+            <small>已处理到的正文页</small>
+          </article>
+          <article class="metric-card">
+            <span>切片数量</span>
+            <strong id="chunk-count">-</strong>
+            <small>可命中的文本证据块</small>
+          </article>
+          <article class="metric-card">
+            <span>记忆条数</span>
+            <strong id="memory-turn-count">-</strong>
+            <small id="memory-conversation-count">会话记忆尚未启用</small>
+          </article>
+          <article class="metric-card">
+            <span>参考库文档</span>
+            <strong id="reference-doc-count">-</strong>
+            <small id="remote-provider-status">外部参考状态未知</small>
+          </article>
+        </div>
+
+        <div class="workflow-strip">
+          <article class="workflow-card">
+            <span>01</span>
+            <strong>任务补全</strong>
+            <p>把短问题拉成完整工程任务。</p>
+          </article>
+          <article class="workflow-card">
+            <span>02</span>
+            <strong>多源检索</strong>
+            <p>本地手册、参考库、外部文献和会话记忆协同工作。</p>
+          </article>
+          <article class="workflow-card">
+            <span>03</span>
+            <strong>系统回答</strong>
+            <p>输出任务边界、分析路径、公式、验证和风险。</p>
+          </article>
+        </div>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <section class="panel compose-panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">TASK INPUT</p>
+            <h2>问题工作台</h2>
+            <p>先补全，再问答。对话摘要用于连续追问；切换主题时建议清空。</p>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>用户问题</span>
+          <textarea id="question-input" rows="5" placeholder="例如：压气机喘振怎么分析"></textarea>
+        </label>
+
+        <label class="field">
+          <span>对话摘要</span>
+          <textarea id="summary-input" rows="5" placeholder="连续追问时保留上下文；如果切换到新的部件或册别，建议清空。"></textarea>
+        </label>
+
+        <div class="inline-grid">
+          <label class="field field-inline">
+            <span>会话 ID</span>
+            <input id="conversation-id-input" type="text" placeholder="留空则自动创建连续会话">
+          </label>
+          <div class="field field-inline">
+            <span>推理策略</span>
+            <div class="strategy-grid">
+              <label class="check-line">
+                <input id="memory-toggle" type="checkbox" checked>
+                <span>启用记忆</span>
+              </label>
+              <label class="check-line">
+                <input id="external-toggle" type="checkbox" checked>
+                <span>外部参考</span>
+              </label>
+              <label class="check-line">
+                <input id="prior-toggle" type="checkbox" checked>
+                <span>工程经验</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="expand-btn" class="btn btn-secondary">仅补全问题</button>
+          <button id="ask-btn" class="btn btn-primary">检索并回答</button>
+          <button id="reset-summary-btn" class="btn btn-secondary">清空摘要</button>
+          <button id="new-conversation-btn" class="btn btn-secondary">新建会话</button>
+        </div>
+
+        <div class="hint-banner" id="request-hint">准备就绪。</div>
+
+        <section class="subpanel">
+          <div class="selector-head">
+            <h3>使用建议</h3>
+            <span>适合工程问答的输入方式</span>
+          </div>
+          <div class="guidance-list">
+            <article class="guidance-item">
+              <strong>明确对象</strong>
+              <p>尽量补充子系统、设计阶段、故障现象或目标指标。</p>
+            </article>
+            <article class="guidance-item">
+              <strong>给出边界</strong>
+              <p>工况、转速、温度、流量、寿命或验证目标越清楚，结果越稳。</p>
+            </article>
+            <article class="guidance-item">
+              <strong>看待确认项</strong>
+              <p>系统会显式列出缺口，不会把缺失信息硬编成结论。</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="subpanel history-block">
+          <div class="selector-head">
+            <h3>最近问答</h3>
+            <div class="inline-actions">
+              <button id="export-history-btn" class="ghost-btn">导出历史</button>
+              <button id="clear-history-btn" class="ghost-btn">清空历史</button>
+            </div>
+          </div>
+          <div id="history-list" class="history-list empty-box">尚无历史记录。</div>
+        </section>
+      </section>
+
+      <section class="panel analysis-panel">
+        <div class="panel-head panel-head-spread">
+          <div>
+            <p class="section-kicker">RESULTS</p>
+            <h2>Agent 输出</h2>
+            <p>按工程阅读顺序组织：任务概览、补全结果、任务画像、回答和协议 JSON。</p>
+          </div>
+          <div class="toolbar-row">
+            <button class="ghost-btn" id="copy-question-btn">复制补全问题</button>
+            <button class="ghost-btn" id="copy-answer-btn">复制回答</button>
+            <button class="ghost-btn" id="copy-envelope-btn">复制协议 JSON</button>
+            <button class="ghost-btn" id="export-json-btn">导出 JSON</button>
+            <button class="ghost-btn" id="export-markdown-btn">导出 Markdown</button>
+          </div>
+        </div>
+
+        <div id="run-overview" class="run-overview empty-box">等待运行。完成补全或问答后，这里会显示当前任务概览。</div>
+        <div id="term-strip" class="term-strip empty-box">关键术语会在运行后显示。</div>
+
+        <div id="result-tabs" class="tabbar" role="tablist" aria-label="结果分区">
+          <button class="tab-btn is-active" type="button" data-tab="overview">任务概览</button>
+          <button class="tab-btn" type="button" data-tab="question">补全问题</button>
+          <button class="tab-btn" type="button" data-tab="profile">任务画像</button>
+          <button class="tab-btn" type="button" data-tab="answer">回答</button>
+          <button class="tab-btn" type="button" data-tab="envelope">协议 JSON</button>
+        </div>
+
+        <div class="pane-stack">
+          <article class="result-pane is-active" data-pane="overview">
+            <div class="result-head">
+              <h3>任务概览</h3>
+              <span id="answer-mode" class="badge">等待请求</span>
+            </div>
+            <div id="question-profile" class="answer-body empty">尚未生成。</div>
+          </article>
+
+          <article class="result-pane" data-pane="question">
+            <div class="result-head">
+              <h3>补全问题</h3>
+              <span class="badge">Normalized Task</span>
+            </div>
+            <pre id="normalized-question" class="pre-block empty">尚未生成。</pre>
+          </article>
+
+          <article class="result-pane" data-pane="profile">
+            <div class="result-head">
+              <h3>任务画像</h3>
+              <span class="badge">Systematic Brief</span>
+            </div>
+            <div id="profile-duplicate" class="profile-duplicate empty-box">任务概览标签页中会同步展示完整画像。</div>
+          </article>
+
+          <article class="result-pane" data-pane="answer">
+            <div class="result-head">
+              <h3>回答</h3>
+              <span id="answer-meta" class="badge">无结果</span>
+            </div>
+            <div id="answer-output" class="answer-body empty">尚未生成。</div>
+          </article>
+
+          <article class="result-pane" data-pane="envelope">
+            <div class="result-head">
+              <h3>上下文协议</h3>
+              <span class="badge">ContextEnvelope</span>
+            </div>
+            <pre id="envelope-output" class="pre-block empty">尚未生成。</pre>
+          </article>
+        </div>
+      </section>
+
+      <aside class="panel evidence-panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">EVIDENCE & INDEX</p>
+            <h2>证据与索引</h2>
+            <p>把命中文本、来源策略和索引维护放在同一侧栏，方便边查边校。</p>
+          </div>
+        </div>
+
+        <section class="subpanel">
+          <div class="selector-head">
+            <h3>检索证据</h3>
+            <span id="evidence-count" class="badge">0 条</span>
+          </div>
+          <div class="filter-grid">
+            <select id="source-filter" class="mini-select">
+              <option value="">全部来源</option>
+            </select>
+            <input id="evidence-filter" class="mini-input" type="text" placeholder="按关键词过滤证据">
+          </div>
+          <div id="evidence-list" class="evidence-list empty-box">尚未检索到证据。</div>
+        </section>
+
+        <section class="subpanel">
+          <div class="selector-head">
+            <h3>来源策略</h3>
+            <span>记忆 / 外部参考 / 工程经验</span>
+          </div>
+          <div id="source-scope-box" class="empty-box">等待问答后显示当前启用的来源范围。</div>
+          <div id="source-policy-box" class="empty-box" style="margin-top: 12px;">来源优先级和引用策略会在这里展示。</div>
+        </section>
+
+        <section class="subpanel">
+          <div class="selector-head">
+            <h3>索引控制台</h3>
+            <span>后台任务</span>
+          </div>
+
+          <div class="index-controls">
+            <label class="field field-inline">
+              <span>文件名过滤</span>
+              <input id="match-input" type="text" placeholder="例如：压气机 / 涡轮 / 控制">
+            </label>
+            <div class="inline-grid">
+              <label class="field field-inline">
+                <span>每册最多页数</span>
+                <input id="max-pages-input" type="number" min="1" placeholder="留空表示全量">
+              </label>
+              <label class="field field-inline">
+                <span>处理前 N 册</span>
+                <input id="pdf-limit-input" type="number" min="1" placeholder="可留空">
+              </label>
+            </div>
+            <label class="check-line">
+              <input id="force-input" type="checkbox">
+              <span>强制重建已有索引</span>
+            </label>
+            <div class="action-row compact-row">
+              <button id="refresh-status-btn" class="btn btn-secondary">刷新状态</button>
+              <button id="start-index-btn" class="btn btn-primary">启动后台索引</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="subpanel">
+          <div class="selector-head">
+            <h3>可选 PDF</h3>
+            <button id="toggle-pdfs-btn" class="ghost-btn">全选 / 清空</button>
+          </div>
+          <div id="pdf-list" class="pdf-list"></div>
+        </section>
+
+        <section class="subpanel">
+          <div class="selector-head">
+            <h3>最近任务</h3>
+            <span id="job-count" class="badge">0</span>
+          </div>
+          <div id="job-list" class="job-list empty-box">暂无索引任务。</div>
+        </section>
+      </aside>
+    </main>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
